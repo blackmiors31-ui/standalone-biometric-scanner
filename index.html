@@ -89,7 +89,7 @@ const contour=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,40
 const eyeL=[33,160,158,133,153,144,163,7],eyeR=[362,385,387,263,373,380,390,249];
 const irisL=[468,469,470,471,472],irisR=[473,474,475,476,477];
 function P(p){return{x:p.x*c.width,y:p.y*c.height}}
-const modelCanvas=$("face3d");let renderer3D,scene3D,camera3D,faceGeometry,faceMesh,leftEye3D,rightEye3D,eyeGroup3D,faceModelGroup,modelReady=false,headExtras3D,earLeft3D,earRight3D,hairCap3D,noseTip3D;
+const modelCanvas=$("face3d");let renderer3D,scene3D,camera3D,faceGeometry,faceMesh,leftEye3D,rightEye3D,eyeGroup3D,faceModelGroup,modelReady=false,headExtras3D,earLeft3D,earRight3D,hairCap3D,noseTip3D,outlineLine;
 function init3D(){
  scene3D=new THREE.Scene();scene3D.background=new THREE.Color(0x020b12);
  camera3D=new THREE.PerspectiveCamera(38,1,.1,100);camera3D.position.set(0,0,5.5);
@@ -97,7 +97,7 @@ function init3D(){
  faceModelGroup=new THREE.Group();faceModelGroup.scale.setScalar(1.38);scene3D.add(faceModelGroup);scene3D.add(new THREE.AmbientLight(0x8dfcf3,1.7));const key=new THREE.DirectionalLight(0x8ffff5,2.2);key.position.set(-3,4,6);scene3D.add(key);
  faceGeometry=new THREE.BufferGeometry();const mat=new THREE.MeshStandardMaterial({color:0x25d9cf,wireframe:false,transparent:true,opacity:.30,roughness:.48,metalness:.18,side:THREE.DoubleSide});faceMesh=new THREE.Mesh(faceGeometry,mat);faceModelGroup.add(faceMesh);
  const wireMat=new THREE.MeshBasicMaterial({color:0x65fff2,wireframe:true,transparent:true,opacity:.72,side:THREE.DoubleSide});const faceWire=new THREE.Mesh(faceGeometry,wireMat);faceModelGroup.add(faceWire);
- const outlineGeometry=new THREE.BufferGeometry();outlineGeometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(contour.length*3),3));const outlineLine=new THREE.Line(outlineGeometry,new THREE.LineBasicMaterial({color:0xa2fff8}));outlineLine.frustumCulled=false;faceModelGroup.add(outlineLine);
+ const outlineGeometry=new THREE.BufferGeometry();outlineGeometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(contour.length*3),3));outlineLine=new THREE.Line(outlineGeometry,new THREE.LineBasicMaterial({color:0xa2fff8}));outlineLine.frustumCulled=false;faceModelGroup.add(outlineLine);
  eyeGroup3D=new THREE.Group();faceModelGroup.add(eyeGroup3D);
  headExtras3D=new THREE.Group();faceModelGroup.add(headExtras3D);
  const skinMat=new THREE.MeshStandardMaterial({color:0x38bdb5,roughness:.72,transparent:true,opacity:.88});
