@@ -55,7 +55,7 @@
 <section class="tracking-status" aria-live="polite"><div class="status-item">FACE DETECTION<b id="faceStatus">WAITING</b></div><div class="status-item">LEFT EYE<b id="leftEyeStatus">WAITING</b></div><div class="status-item">RIGHT EYE<b id="rightEyeStatus">WAITING</b></div><div class="status-item">HEAD MOVEMENT<b id="headStatus">WAITING</b></div><div class="status-item wide">EYE MOVEMENT (APPROXIMATE)<b id="eyeMoveStatus">WAITING</b></div><div class="status-item">HEAD POSE (ESTIMATED)<b id="poseStatus">WAITING</b></div><div class="status-item">FACE SHAPE TRACKING<b id="shapeStatus">WAITING</b></div></section>
 <section class="stats"><div class="stat">FACE POSITION<b id="facePos">Waiting</b></div><div class="stat">FACE MOVEMENT<b id="faceMove">Waiting</b></div><div class="stat">LEFT EYE / IRIS<b id="left">Waiting</b></div><div class="stat">RIGHT EYE / IRIS<b id="right">Waiting</b></div><div class="stat">EYE DIRECTION<b id="gaze">Waiting</b></div><div class="stat">HEAD ANGLE<b id="angle">Waiting</b></div></section>
 
-<section id="model3dPanel"><div class="model3d-title">LIVE 3D FACE &amp; EYE RECONSTRUCTION</div><div class="model3d-stage"><canvas id="face3d"></canvas></div><div class="model3d-hint" id="model3dStatus">Start the camera to build an estimated 3D face surface from live facial landmarks. Drag to rotate the model; pinch or scroll to zoom.</div><div class="model3d-controls"><button id="capture3D" type="button" disabled>CAPTURE 3D FACE &amp; EYES</button></div></section>
+<section id="model3dPanel"><div class="model3d-title">LIVE 3D FACE &amp; EYE RECONSTRUCTION</div><div class="model3d-stage"><canvas id="face3d"></canvas></div><div class="model3d-hint" id="model3dStatus">The enlarged 3D face surface follows your live jawline, facial outline, and head direction. Drag to inspect; scroll to zoom.</div><div class="model3d-controls"><button id="capture3D" type="button" disabled>CAPTURE 3D FACE &amp; EYES</button></div></section>
 <div class="help">This page tracks visible face and eye landmarks live in your browser. Scan saving is optional and requires your consent. Records stay in this browser on this device; this is not certified identity or iris recognition.</div>
 </section>
 <section class="app-view" id="dashboardView"><div id="adminDashboard">
@@ -83,14 +83,14 @@ const contour=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,40
 const eyeL=[33,160,158,133,153,144,163,7],eyeR=[362,385,387,263,373,380,390,249];
 const irisL=[468,469,470,471,472],irisR=[473,474,475,476,477];
 function P(p){return{x:p.x*c.width,y:p.y*c.height}}
-const modelCanvas=$("face3d");let renderer3D,scene3D,camera3D,faceGeometry,faceMesh,leftEye3D,rightEye3D,eyeGroup3D,modelReady=false;
+const modelCanvas=$("face3d");let renderer3D,scene3D,camera3D,faceGeometry,faceMesh,leftEye3D,rightEye3D,eyeGroup3D,faceModelGroup,modelReady=false;
 function init3D(){
  scene3D=new THREE.Scene();scene3D.background=new THREE.Color(0x020b12);
  camera3D=new THREE.PerspectiveCamera(38,1,.1,100);camera3D.position.set(0,0,5.5);
  renderer3D=new THREE.WebGLRenderer({canvas:modelCanvas,antialias:true,preserveDrawingBuffer:true,alpha:false});renderer3D.setPixelRatio(Math.min(devicePixelRatio,2));
- scene3D.add(new THREE.AmbientLight(0x8dfcf3,1.7));const key=new THREE.DirectionalLight(0x8ffff5,2.2);key.position.set(-3,4,6);scene3D.add(key);
- faceGeometry=new THREE.BufferGeometry();const mat=new THREE.MeshStandardMaterial({color:0x25d9cf,wireframe:true,roughness:.42,metalness:.35,side:THREE.DoubleSide});faceMesh=new THREE.Mesh(faceGeometry,mat);scene3D.add(faceMesh);
- eyeGroup3D=new THREE.Group();scene3D.add(eyeGroup3D);
+ faceModelGroup=new THREE.Group();faceModelGroup.scale.setScalar(1.38);scene3D.add(faceModelGroup);scene3D.add(new THREE.AmbientLight(0x8dfcf3,1.7));const key=new THREE.DirectionalLight(0x8ffff5,2.2);key.position.set(-3,4,6);scene3D.add(key);
+ faceGeometry=new THREE.BufferGeometry();const mat=new THREE.MeshStandardMaterial({color:0x25d9cf,wireframe:true,roughness:.42,metalness:.35,side:THREE.DoubleSide});faceMesh=new THREE.Mesh(faceGeometry,mat);faceModelGroup.add(faceMesh);
+ eyeGroup3D=new THREE.Group();faceModelGroup.add(eyeGroup3D);
  const makeEye=(color)=>new THREE.Mesh(new THREE.SphereGeometry(.105,18,14),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.4,roughness:.25}));
  leftEye3D=makeEye(0x63fff1);rightEye3D=makeEye(0x78bfff);eyeGroup3D.add(leftEye3D,rightEye3D);
  const grid=new THREE.GridHelper(4,20,0x155a63,0x10343d);grid.position.y=-1.45;scene3D.add(grid);
@@ -103,7 +103,17 @@ function update3D(points){
  const tri=Delaunay.from(points,p=>p.x,p=>p.y).triangles;faceGeometry.setAttribute("position",new THREE.BufferAttribute(vertices,3));faceGeometry.setIndex(Array.from(tri));faceGeometry.computeVertexNormals();
  const mid=(ids)=>{let x=0,y=0,z=0;ids.forEach(i=>{x+=vertices[i*3]/ids.length;y+=vertices[i*3+1]/ids.length;z+=vertices[i*3+2]/ids.length});return new THREE.Vector3(x,y,z)};
  if(points.length>=478){leftEye3D.position.copy(mid([468,469,470,471,472]));rightEye3D.position.copy(mid([473,474,475,476,477]))}
- modelReady=true;$("model3dStatus").textContent="3D face surface active · "+points.length+" landmarks · both eye/iris markers shown. Rotate by dragging; this is an estimated front-camera reconstruction."; $("capture3D").disabled=false;
+ // Estimate head pose from live landmarks and orient the enlarged 3D surface.
+ const faceW=Math.max(.001,Math.abs(points[234].x-points[454].x));
+ const faceH=Math.max(.001,Math.abs(points[10].y-points[152].y));
+ const faceCX=(points[234].x+points[454].x)/2,faceCY=(points[10].y+points[152].y)/2;
+ const yaw=THREE.MathUtils.clamp((points[1].x-faceCX)/faceW,-.35,.35);
+ const pitch=THREE.MathUtils.clamp((points[1].y-faceCY)/faceH,-.3,.3);
+ const roll=Math.atan2(points[263].y-points[33].y,points[263].x-points[33].x);
+ faceModelGroup.rotation.y=THREE.MathUtils.lerp(faceModelGroup.rotation.y,-yaw*1.25,.28);
+ faceModelGroup.rotation.x=THREE.MathUtils.lerp(faceModelGroup.rotation.x,pitch*.85,.28);
+ faceModelGroup.rotation.z=THREE.MathUtils.lerp(faceModelGroup.rotation.z,-roll,.28);
+ modelReady=true;$("model3dStatus").textContent="ENLARGED live 3D face shape · jawline and facial outline follow detected landmarks · head turn/tilt updates model orientation. Drag to inspect; estimated front-camera surface."; $("capture3D").disabled=false;
 }
 init3D();
 
