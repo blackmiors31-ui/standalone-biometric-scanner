@@ -67,7 +67,7 @@ position:absolute;inset:0;pointer-events:none;overflow:hidden;color:#d9fffb;font
 .hud-right{position:absolute;right:2%;top:24%;width:62px;display:flex;align-items:center;flex-direction:column;gap:8px}.hud-binary{font:7px/1.5 monospace;color:#9bfff7;opacity:.8;text-align:center}
 .hud-axis{width:48px;height:48px;border:1px solid rgba(121,255,247,.6);position:relative;transform:perspective(70px) rotateX(20deg);background:linear-gradient(135deg,transparent 49%,rgba(87,255,240,.35) 50%,transparent 52%)}
 .hud-axis i{position:absolute;left:50%;top:50%;width:22px;height:1px;background:#9afff7;transform-origin:left}.hud-axis i:nth-child(2){transform:rotate(90deg)}.hud-axis i:nth-child(3){transform:rotate(-45deg)}
-.hud-bottom{position:absolute;bottom:2%;left:8%;right:8%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(2,17,24,.8);border:1px solid rgba(106,255,245,.65);padding:7px 5px}
+.hud-bottom{grid-template-columns:repeat(5,minmax(0,1fr))}.hud-bottom b{font-size:clamp(9px,1.8vw,14px)}.hud-bottom small{font-size:clamp(7px,1.35vw,10px)}.hud-bottom{position:absolute;bottom:2%;left:8%;right:8%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(2,17,24,.8);border:1px solid rgba(106,255,245,.65);padding:7px 5px}
 .hud-bottom div{min-width:0;text-align:center;border-right:1px solid rgba(106,255,245,.25)}.hud-bottom div:last-child{border:0}.hud-bottom small{display:block;font-size:6px;color:#9fece7;margin-bottom:4px}.hud-bottom b{font-size:10px;color:#bafff8}
 .hud-scanline{position:absolute;left:0;right:0;top:50%;height:1px;background:linear-gradient(90deg,transparent,#78fff5,transparent);box-shadow:0 0 9px #51fff3;opacity:.7}
 @media(max-width:380px){.hud-left{left:0;width:52px}.hud-right{right:0;width:50px}.hud-gauge{width:36px;height:36px}.hud-bottom{left:6%;right:6%}.hud-bottom small{font-size:5px}}.model3d-hint{font:10px/1.5 Arial,sans-serif;color:#9ac9ca;margin:8px 0}.model3d-controls{display:flex;gap:8px;flex-wrap:wrap}.model3d-controls button{min-width:0}.scan-card .model-shot{height:180px;object-fit:contain;background:#02090e;border:1px solid #17616b;margin-top:7px}
@@ -88,26 +88,11 @@ position:absolute;inset:0;pointer-events:none;overflow:hidden;color:#d9fffb;font
 
 <section id="model3dPanel"><div class="model3d-title">LIVE 3D FACE &amp; EYE RECONSTRUCTION</div><div class="model3d-stage"><canvas id="face3d"></canvas>
  <div class="face-hud" aria-hidden="true">
-  <svg class="face-blueprint" id="faceBlueprint" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
-   <defs><filter id="blueGlow"><feGaussianBlur stdDeviation="2.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-   <g class="blueprint-guides"><path d="M500 12V488M55 250H945M160 90H840M160 410H840"/><path d="M160 90v-28h65M840 90v-28h-65M160 410v28h65M840 410v28h-65"/><path d="M500 35v25M500 440v25M130 250h25M845 250h25"/></g>
-   <g class="blueprint-face" filter="url(#blueGlow)">
-    <path id="bpOuter" d="M500 35 C320 35 275 135 300 280 C320 390 405 450 500 465 C595 450 680 390 700 280 C725 135 680 35 500 35Z"/>
-    <path id="bpForehead" d="M335 170 Q500 90 665 170"/>
-    <path id="bpLeftEye" d="M350 220 Q405 185 460 220 Q405 252 350 220Z"/>
-    <path id="bpRightEye" d="M540 220 Q595 185 650 220 Q595 252 540 220Z"/>
-    <path id="bpNose" d="M500 205 Q480 280 470 320 Q500 342 530 320"/>
-    <path id="bpMouth" d="M430 365 Q500 340 570 365 Q500 405 430 365Z"/>
-    <path id="bpJaw" d="M350 300 Q375 420 500 455 Q625 420 650 300"/>
-    <path id="bpCheekL" d="M330 280 Q380 300 445 315"/><path id="bpCheekR" d="M670 280 Q620 300 555 315"/>
-   </g>
-   <g class="blueprint-points" id="bpPoints"></g>
-  </svg>
-  <div class="hud-corner tl"></div><div class="hud-corner tr"></div><div class="hud-corner bl"></div><div class="hud-corner br"></div>
+ <div class="hud-corner tl"></div><div class="hud-corner tr"></div><div class="hud-corner bl"></div><div class="hud-corner br"></div>
   <div class="hud-topline"><span>BIOMETRIC FACE MAP</span><b id="hudState">WAITING FOR FACE</b></div>
   <div class="hud-left"><div class="hud-gauge"><i></i><b id="hudFaceScore">--</b></div><small>FACE FIT</small><div class="hud-gauge"><i></i><b id="hudEyeScore">--</b></div><small>EYE VISIBILITY</small><div class="hud-bars"><span></span><span></span><span></span><span></span><span></span></div><small>LANDMARK SIGNAL</small></div>
   <div class="hud-right"><div class="hud-binary" id="hudBinary">01001010<br>10110100<br>01101001<br>11001010<br>00110101</div><div class="hud-axis"><i></i><i></i><i></i></div><small>3D DEPTH MAP</small></div>
-  <div class="hud-bottom"><div><small>HEAD YAW</small><b id="hudYaw">0°</b></div><div><small>HEAD PITCH</small><b id="hudPitch">0°</b></div><div><small>LANDMARKS</small><b id="hudPoints">0</b></div><div><small>IRIS TRACK</small><b id="hudIris">WAITING</b></div></div>
+  <div class="hud-bottom"><div><small>HEAD YAW</small><b id="hudYaw">0°</b></div><div><small>HEAD PITCH</small><b id="hudPitch">0°</b></div><div><small>HEAD POSE</small><b id="hudPose">WAITING</b></div><div><small>EYE GAZE</small><b id="hudGaze">WAITING</b></div><div><small>IRIS TRACK</small><b id="hudIris">WAITING</b></div></div>
   <div class="hud-scanline"></div>
  </div></div><div class="model3d-hint" id="model3dStatus">The enlarged 3D face surface follows your live jawline, facial outline, and head direction. Drag to inspect; scroll to zoom.</div><div class="model3d-controls"><button id="capture3D" type="button" disabled>CAPTURE 3D FACE &amp; EYES</button><button id="capturePhoto" type="button">CAPTURE PHOTO</button></div></section>
 <div class="help">This page tracks visible face and eye landmarks live in your browser. Scan saving is optional and requires your consent. Records stay in this browser on this device; this is not certified identity or iris recognition.</div>
@@ -251,22 +236,15 @@ function updateFaceHud(points,yaw,pitch){
  const faceVisible=points&&points.length>=300;
  put("hudState",faceVisible?"FACE LOCKED":"WAITING FOR FACE");
  put("hudFaceScore",faceVisible?clamp(92-Math.abs(yaw)*45-Math.abs(pitch)*35)+"%":"--");
- const path=(id,ids,close=false)=>{const el=$(id);if(!el)return;const coords=ids.map(k=>{const q=points[k];return [Math.max(0,Math.min(1000,220+q.x*560)),Math.max(0,Math.min(500,22+q.y*456))]});el.setAttribute("d",coords.map((q,i)=>(i?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)).join(" ")+(close?" Z":""))};
- if(faceVisible){
-  path("bpOuter",[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234],true);
-  path("bpForehead",[10,109,67,103,54,21,162,127,234]);
-  path("bpLeftEye",[33,160,158,133,153,144,163,7,33],true);
-  path("bpRightEye",[362,385,387,263,373,380,390,249,362],true);
-  path("bpNose",[168,6,197,195,5,4,1,2,98,97,99]);
-  path("bpMouth",[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146,61],true);
-  path("bpJaw",[234,93,132,58,172,136,150,149,176,148,152,377,400,378,379,365,454]);
-  path("bpCheekL",[234,50,101,205,187,147]);path("bpCheekR",[454,280,330,425,411,376]);
-  const layer=$("bpPoints");if(layer){layer.innerHTML="";[10,33,133,362,263,1,61,291,152,234,454].forEach(k=>{const q=points[k],c=document.createElementNS("http://www.w3.org/2000/svg","circle");c.setAttribute("cx",220+q.x*560);c.setAttribute("cy",22+q.y*456);c.setAttribute("r",k===1?4:2.2);layer.append(c)})}
- }else{["bpOuter","bpForehead","bpLeftEye","bpRightEye","bpNose","bpMouth","bpJaw","bpCheekL","bpCheekR"].forEach(id=>$(id)?.setAttribute("d",""));if($("bpPoints"))$("bpPoints").innerHTML=""}
  const irisVisible=faceVisible&&points.length>=478;
  put("hudEyeScore",irisVisible?"100%":faceVisible?"75%":"--");
  put("hudYaw",Math.round(yaw*100)+"°");put("hudPitch",Math.round(pitch*100)+"°");
  put("hudPoints",faceVisible?String(points.length):"0");put("hudIris",irisVisible?"ACTIVE":"NOT FOUND");
+ let pose="CENTERED";if(Math.abs(yaw)>.17)pose=yaw<0?"TURN LEFT":"TURN RIGHT";else if(Math.abs(pitch)>.14)pose=pitch<0?"LOOK UP":"LOOK DOWN";
+ put("hudPose",faceVisible?pose:"WAITING");
+ let gaze="NOT AVAILABLE";
+ if(irisVisible){const eyeMid=(points[33].x+points[133].x)/2,eyeMidR=(points[362].x+points[263].x)/2,irisMid=(points[468].x+points[473].x)/2;const shift=irisMid-(eyeMid+eyeMidR)/2;gaze=Math.abs(shift)<.012?"CENTER":shift<0?"LEFT":"RIGHT"}
+ put("hudGaze",faceVisible?gaze:"WAITING");
 }
  // Estimate head pose from live landmarks and orient the enlarged 3D surface.
  const faceW=Math.max(.001,Math.abs(points[234].x-points[454].x));
