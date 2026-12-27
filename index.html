@@ -94,7 +94,7 @@ position:absolute;inset:0;pointer-events:none;overflow:hidden;color:#d9fffb;font
   <div class="hud-topline"><span>BIOMETRIC FACE MAP</span><b id="hudState">WAITING FOR FACE</b></div>
   <div class="hud-left"><div class="hud-gauge"><i></i><b id="hudFaceScore">--</b></div><small>FACE FIT</small><div class="hud-gauge"><i></i><b id="hudEyeScore">--</b></div><small>EYE VISIBILITY</small><div class="hud-bars"><span></span><span></span><span></span><span></span><span></span></div><small>RECONSTRUCTION QUALITY</small></div>
   <div class="hud-right"><div class="hud-binary" id="hudBinary">01001010<br>10110100<br>01101001<br>11001010<br>00110101</div><div class="hud-axis"><i></i><i></i><i></i></div><small>3D DEPTH MAP</small></div>
-  <div class="hud-bottom"><div><small>HEAD YAW</small><b id="hudYaw">0°</b></div><div><small>HEAD PITCH</small><b id="hudPitch">0°</b></div><div><small>HEAD POSE</small><b id="hudPose">WAITING</b></div><div><small>EYE GAZE</small><b id="hudGaze">WAITING</b></div><div><small>IRIS TRACK</small><b id="hudIris">WAITING</b></div></div>
+  <div class="hud-bottom"><div><small>HEAD YAW</small><b id="hudYaw">0°</b></div><div><small>HEAD PITCH</small><b id="hudPitch">0°</b></div><div><small>HEAD ROLL</small><b id="hudRoll">0°</b></div><div><small>HEAD POSE</small><b id="hudPose">WAITING</b></div><div><small>EYE GAZE</small><b id="hudGaze">WAITING</b></div><div><small>IRIS TRACK</small><b id="hudIris">WAITING</b></div></div>
   <div class="hud-scanline"></div>
  </div></div><div class="model3d-hint" id="model3dStatus">A live, approximate 3D head reconstruction follows detected facial geometry. Head yaw, pitch, roll and eye/iris direction are estimated from the camera. Drag to inspect; scroll to zoom.</div><div class="model3d-controls"><button id="capture3D" type="button" disabled>CAPTURE 3D FACE &amp; EYES</button><button id="capturePhoto" type="button">CAPTURE PHOTO</button></div></section>
 <div class="help">Futuristic biometric scanning interface with approximate 3D head reconstruction, head-pose estimation and eye/iris tracking. Image analysis runs in your browser. Scan saving is optional and requires your consent. Records stay on this device. This is not certified identity verification or medical-grade iris recognition.</div>
@@ -232,7 +232,7 @@ function update3D(points){
  // Ears and hair are estimated visual proxies; MediaPipe FaceLandmarker does not provide hair/ear landmarks.
  // Draw the tracked forehead, cheeks and jawline as a continuous 3D silhouette.
  const outlinePos=faceModelGroup.userData.faceOutline.geometry.attributes.position;contour.forEach((id,i)=>{outlinePos.setXYZ(i,vertices[id*3],vertices[id*3+1],vertices[id*3+2]+.012)});outlinePos.needsUpdate=true;faceModelGroup.userData.faceOutline.geometry.computeBoundingSphere();
-function updateFaceHud(points,yaw,pitch){
+function updateFaceHud(points,yaw,pitch,roll,leftIris,rightIris){
  const put=(id,value)=>{const el=$(id);if(el)el.textContent=value};
  const clamp=n=>Math.max(0,Math.min(100,Math.round(n)));
  const faceVisible=points&&points.length>=300;
@@ -240,13 +240,14 @@ function updateFaceHud(points,yaw,pitch){
  put("hudFaceScore",faceVisible?clamp(92-Math.abs(yaw)*45-Math.abs(pitch)*35)+"%":"--");
  const irisVisible=faceVisible&&points.length>=478;
  put("hudEyeScore",irisVisible?"100%":faceVisible?"75%":"--");
- put("hudYaw",Math.round(yaw*100)+"°");put("hudPitch",Math.round(pitch*100)+"°");
+ put("hudYaw",Math.round(yaw*100)+"°");put("hudPitch",Math.round(pitch*100)+"°");put("hudRoll",Math.round(roll*180/Math.PI)+"°");
  put("hudPoints",faceVisible?String(points.length):"0");put("hudIris",irisVisible?"ACTIVE":"NOT FOUND");
  let pose="CENTERED";if(Math.abs(yaw)>.17)pose=yaw<0?"TURN LEFT":"TURN RIGHT";else if(Math.abs(pitch)>.14)pose=pitch<0?"LOOK UP":"LOOK DOWN";
  put("hudPose",faceVisible?pose:"WAITING");
  let gaze="NOT AVAILABLE";
  if(irisVisible){const eyeMid=(points[33].x+points[133].x)/2,eyeMidR=(points[362].x+points[263].x)/2,irisMid=(points[468].x+points[473].x)/2;const shift=irisMid-(eyeMid+eyeMidR)/2;gaze=Math.abs(shift)<.012?"CENTER":shift<0?"LEFT":"RIGHT"}
  put("hudGaze",faceVisible?gaze:"WAITING");
+ put("hudIris",irisVisible?(leftIris+" / "+rightIris):"NOT FOUND");
 }
  // Estimate head pose from live landmarks and orient the enlarged 3D surface.
  const faceW=Math.max(.001,Math.abs(points[234].x-points[454].x));
@@ -258,7 +259,9 @@ function updateFaceHud(points,yaw,pitch){
  faceModelGroup.rotation.y=THREE.MathUtils.lerp(faceModelGroup.rotation.y,-yaw*1.25,.28);
  faceModelGroup.rotation.x=THREE.MathUtils.lerp(faceModelGroup.rotation.x,pitch*.85,.28);
  faceModelGroup.rotation.z=THREE.MathUtils.lerp(faceModelGroup.rotation.z,-roll,.28);
- updateFaceHud(points,yaw,pitch);
+ const irisDirection=(ids,leftCorner,rightCorner)=>{if(points.length<478)return "N/A";const cx=ids.reduce((sum,id)=>sum+points[id].x,0)/ids.length,cy=ids.reduce((sum,id)=>sum+points[id].y,0)/ids.length,a=points[leftCorner],b=points[rightCorner],horizontal=(cx-Math.min(a.x,b.x))/Math.max(.0001,Math.abs(b.x-a.x)),vertical=(cy-(points[159].y+points[145].y)/2)/Math.max(.0001,Math.abs(points[145].y-points[159].y));return (horizontal<.38?"LEFT":horizontal>.62?"RIGHT":"CENTER")+" · "+(vertical<-.15?"UP":vertical>.15?"DOWN":"MID")};
+ const leftIris=irisDirection(irisL,33,133),rightIris=irisDirection(irisR,362,263);
+ updateFaceHud(points,yaw,pitch,roll,leftIris,rightIris);
  modelReady=true;$("model3dStatus").textContent="ENLARGED live 3D face shape · jawline and facial outline follow detected landmarks · head turn/tilt updates model orientation. Drag to inspect; estimated front-camera surface."; $("capture3D").disabled=false;
 }
 init3D();
