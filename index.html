@@ -36,6 +36,75 @@
 .consent input{margin-right:7px;transform:scale(1.15)}
 #storageStatus{font-size:11px;color:#8bfff5}
 
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:100;background:#02090ef5;border-top:1px solid #17616b;display:flex;gap:8px;padding:8px max(12px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(12px)}.bottom-nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;text-decoration:none;color:#a8dedd;border:1px solid #17616b;border-radius:10px;background:#071923;font:bold 9px Arial,sans-serif;letter-spacing:.6px}.bottom-nav a.active{color:#65fff2;border-color:#27bdb3;background:#0a3038}.app-view{display:none}.app-view.active{display:block}.nav-icon{font-size:22px;line-height:1}
+#adminDashboard{background:#071923;border:1px solid #23717a;border-radius:14px;padding:14px;margin:10px 0 16px;font-family:Arial,sans-serif;box-shadow:0 8px 28px #0008}
+.admin-top{display:flex;justify-content:space-between;gap:10px;align-items:center}.admin-kicker{font-size:10px;letter-spacing:2px;color:#65fff2}.admin-top h2{margin:5px 0;color:#efffff;font-size:22px}.admin-top p{margin:0;color:#8bbbc0;font-size:12px}.admin-badge{border:1px solid #168e80;color:#8dfff5;padding:7px;border-radius:7px;font-size:9px;white-space:nowrap}
+.admin-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:15px 0}
+.metric{background:#0b2934;border:1px solid #205965;border-radius:10px;padding:12px}.metric span{display:block;color:#91bfc2;font-size:9px;letter-spacing:1px}.metric b{display:block;color:#fff;font-size:23px;margin-top:7px}
+.admin-actions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.admin-actions button{min-width:0;font-size:10px;padding:11px}.admin-storage{background:#091f29;padding:11px;border-radius:9px;margin-top:10px}.admin-storage>b{display:block;color:#65fff2;font-size:11px;margin-bottom:9px}
+.records-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 14px}.records-heading h2{color:#efffff;font-size:20px;margin:0}.records-heading h3{color:#efffff;font-size:15px}.records-heading input{min-width:0;width:48%;padding:10px;border-radius:8px;background:#03141c;border:1px solid #27636d;color:white}
+.admin-note{font-size:10px;line-height:1.5;color:#9abec0;margin-top:14px}
+@media(max-width:430px){.admin-top h2{font-size:18px}.admin-badge{font-size:8px}.records-heading{align-items:stretch;flex-direction:column}.records-heading input{width:100%}}
+</style></head><body><main class="app">
+<header class="head"><div class="title">FACE &amp; EYE SCANNER</div><div class="subtitle">REAL-TIME FACE LANDMARKS · EYE MOVEMENT · LOCAL SCAN RECORDS</div></header>
+
+\n<section class="app-view active" id="trackingView">
+<section class="stage" id="scanner"><div class="bio-side bio-left"><div><div class="bio-label">FACE MAP</div><div class="bio-ring"><b>◎</b></div></div><div><div class="bio-label">ALIGNMENT</div><div class="bio-ring"><b>✓</b></div></div><div><div class="bio-label">LIVE SIGNAL</div><div class="bio-chart"><i></i></div></div></div><div class="bio-side bio-right"><div><div class="bio-label">EYE TRACK</div><div class="bio-ring"><b>◉</b></div></div><div><div class="bio-label">MOTION</div><div class="bio-chart"><i></i></div></div><div><div class="bio-label">LIVENESS</div><div class="bio-ring"><b>◇</b></div></div></div><div class="bio-bracket"></div><div class="bio-corners"></div><div class="liveness"><div class="livehead">LOGIN VIA FACE</div><div class="look l">LOOK LEFT</div><div class="look r">LOOK RIGHT</div><div class="look u">LOOK UP</div><div class="look d">LOOK DOWN</div><div class="arrow al">‹‹</div><div class="arrow ar">››</div><div class="livefoot" id="liveCheck">LIVENESS &amp; ALIGNMENT CHECK<small id="liveSub">Follow the direction prompts to complete the check.</small></div></div><video id="cam" autoplay playsinline muted></video><canvas id="overlay"></canvas><div class="hud"><span>TRACKING: <b id="trackState">OFF</b></span><span id="fps">0 FPS</span></div><div class="corners"></div><div class="beam"></div><div class="prompt" id="prompt">Start camera. Move your head and eyes to see the points follow.</div></section>
+<div class="controls"><select id="camera"><option value="">Front camera (default)</option></select><button class="start" id="start">START TRACKING</button><button id="stop" disabled>STOP</button></div>
+<section class="stats"><div class="stat">FACE POSITION<b id="facePos">Waiting</b></div><div class="stat">FACE MOVEMENT<b id="faceMove">Waiting</b></div><div class="stat">LEFT EYE / IRIS<b id="left">Waiting</b></div><div class="stat">RIGHT EYE / IRIS<b id="right">Waiting</b></div><div class="stat">EYE DIRECTION<b id="gaze">Waiting</b></div><div class="stat">HEAD ANGLE<b id="angle">Waiting</b></div></section>
+
+<div class="help">This page tracks visible face and eye landmarks live in your browser. Scan saving is optional and requires your consent. Records stay in this browser on this device; this is not certified identity or iris recognition.</div>
+</section>
+<section class="app-view" id="dashboardView"><div id="adminDashboard">
+ <div class="admin-top"><div><div class="admin-kicker">CONTROL CENTRE</div><h2>Administrator Dashboard</h2><p>Face &amp; eye scan management</p></div><div class="admin-badge">LOCAL ADMIN VIEW</div></div>
+ <div class="admin-metrics">
+  <div class="metric"><span>TOTAL SCANS</span><b id="adminTotal">0</b></div>
+  <div class="metric"><span>TODAY'S SCANS</span><b id="adminToday">0</b></div>
+  <div class="metric"><span>LAST SCAN</span><b id="adminLast">—</b></div>
+  <div class="metric"><span>CAMERA STATUS</span><b id="adminCamera">OFF</b></div>
+ </div>
+ <div class="admin-actions"><button id="adminRefresh" type="button">REFRESH DASHBOARD</button><button id="adminExport" type="button">EXPORT SCAN DATA</button><button id="clearScans" type="button">DELETE ALL RECORDS</button></div>
+ <div class="admin-storage"><b>SCAN STORAGE &amp; CONSENT</b><div class="consent"><label><input type="checkbox" id="saveConsent"> I understand and agree to save face-scan pictures and facial/eye measurement details on this device. These records are sensitive. They are not uploaded to a server by this page. I can delete them below.</label></div>
+ <div class="capture-row"><button id="captureToggle" type="button">ENABLE LOCAL SCAN SAVING</button><button id="refreshScans" type="button">REFRESH RECORDS</button></div>
+ <div id="storageStatus">Saving is OFF. Tick the consent box, then enable saving to begin capturing a frame every 3 seconds while a face is detected.</div></div>
+ype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#02090e"><title>Live Face & Eye Tracker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#02090e;color:#d9fffb;font-family:ui-monospace,Consolas,monospace}.app{max-width:850px;margin:auto;padding:12px 12px 92px}.head,.stats,.help{background:#061720;border:1px solid #17616b;border-radius:12px;padding:12px;margin-bottom:10px}.title{color:#65fff2;font-weight:bold;letter-spacing:2px}.subtitle{color:#80b8bd;font-size:10px;margin-top:5px}.stage{height:min(70vh,680px);min-height:420px;position:relative;overflow:hidden;border:1px solid #267c87;border-radius:16px;background:radial-gradient(ellipse,#0b2934,#02080d 72%)}video,canvas{position:absolute;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}video{opacity:.78;filter:saturate(.65) contrast(1.08)}canvas{inset:0}.hud{position:absolute;inset:12px;display:flex;justify-content:space-between;align-items:flex-start;color:#67fff2;font-size:10px;pointer-events:none}.beam{position:absolute;left:5%;right:5%;top:15%;height:2px;background:#67fff2;box-shadow:0 0 16px 3px #39fff2;animation:beam 3s linear infinite}@keyframes beam{to{top:88%}}.corners:before,.corners:after{content:"";position:absolute;top:38px;bottom:12px;width:22px;border-top:2px solid #65fff2;border-bottom:2px solid #65fff2}.corners:before{left:10px;border-left:2px solid #65fff2}.corners:after{right:10px;border-right:2px solid #65fff2}.prompt{position:absolute;bottom:12px;left:10%;right:10%;padding:10px;text-align:center;background:#03151beF;border:1px solid #42dcd7;color:#8bfff5;font-size:11px}.controls{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}button,select{flex:1;min-width:130px;padding:13px;border-radius:9px;border:1px solid #36b9b3;background:#0a333b;color:white;font-weight:bold}.start{background:#15bdb3;color:#001615}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.stat{font-size:10px;color:#82b7bd}.stat b{display:block;color:#f0ffff;font-size:12px;margin-top:5px}.help{font-size:10px;color:#b7d7d8;line-height:1.5}@media(max-width:420px){.stage{min-height:420px;height:65vh}.title{font-size:13px}}
+.liveness{position:absolute;inset:7% 4% 15%;border:1px solid #5cf9ed;border-radius:16px;box-shadow:0 0 22px #28e9df44,inset 0 0 24px #28e9df18;pointer-events:none;color:#8dfff5;font-family:Arial,sans-serif;background:linear-gradient(135deg,#06212c55,#06101b22)}.livehead{position:absolute;top:10px;left:18px;font-size:12px;letter-spacing:1px;text-shadow:0 0 8px #5ff}.livefoot{position:absolute;left:18%;right:18%;bottom:-10%;padding:9px 5px;text-align:center;border:1px solid #56f8ec;background:#031b28ef;box-shadow:0 0 18px #29e8df55;font-size:clamp(12px,2.5vw,18px);font-weight:bold}.livefoot small{display:block;font-size:11px;font-weight:normal;margin-top:3px}.look{position:absolute;font-size:clamp(10px,2vw,14px);letter-spacing:1px;text-shadow:0 0 9px #5ff}.look.l{left:17%;top:22%}.look.r{right:17%;top:22%}.look.u{left:17%;bottom:19%}.look.d{right:17%;bottom:19%}.arrow{position:absolute;top:42%;font-size:clamp(35px,8vw,68px);font-weight:bold;color:#27fff0;text-shadow:0 0 15px #13fff0;line-height:1}.arrow.al{left:13%}.arrow.ar{right:13%}.shield{position:absolute;right:5%;bottom:8%;width:42px;height:42px;border:2px solid #55fff0;border-radius:50%;display:grid;place-items:center;font-size:22px;box-shadow:0 0 15px #39fff077}@media(max-width:520px){.liveness{inset:5% 3% 16%}.look.l,.look.u{left:14%}.look.r,.look.d{right:14%}.arrow.al{left:9%}.arrow.ar{right:9%}.livefoot{left:12%;right:12%}}
+.stage{background:radial-gradient(ellipse at 50% 45%,#123e4b 0%,#071c2a 48%,#02070f 100%)}
+.stage:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.24;background:repeating-linear-gradient(90deg,transparent 0 9%,#69f8f0 9.15% 9.3%,transparent 9.5% 18%),repeating-linear-gradient(0deg,transparent 0 16%,#3cece5 16.1% 16.2%,transparent 16.4% 32%);mask-image:linear-gradient(transparent,#000 20%,#000 85%,transparent)}
+.stage:after{content:"";position:absolute;inset:4% 2%;border:1px solid #63f9ef66;clip-path:polygon(0 0,28% 0,30% 2%,70% 2%,72% 0,100% 0,100% 100%,72% 100%,70% 98%,30% 98%,28% 100%,0 100%);pointer-events:none}
+.bio-side{position:absolute;z-index:3;top:14%;bottom:15%;width:15%;display:flex;flex-direction:column;justify-content:space-around;pointer-events:none;color:#9afff7;font-size:9px;text-shadow:0 0 8px #4ff}
+.bio-left{left:2%}.bio-right{right:2%;align-items:flex-end}
+.bio-ring{width:clamp(28px,7vw,52px);aspect-ratio:1;border:2px solid #5cf9ed;border-radius:50%;display:grid;place-items:center;position:relative;box-shadow:0 0 12px #39fff066,inset 0 0 12px #39fff033}
+.bio-ring:before{content:"";position:absolute;inset:5px;border:1px dashed #a4fff6;border-radius:50%;animation:spin 8s linear infinite}
+.bio-ring b{font-size:clamp(11px,2.5vw,18px)}
+.bio-chart{width:100%;height:36px;border:1px solid #4beee677;background:linear-gradient(180deg,#28ffe833,#092331aa);position:relative;overflow:hidden}
+.bio-chart:after{content:"";position:absolute;inset:0;background:linear-gradient(130deg,transparent 10%,#5fffff99 45%,transparent 65%);transform:translateX(-100%);animation:sweep 2.8s linear infinite}
+.bio-chart i{display:block;height:100%;background:linear-gradient(0deg,#27dccc44,transparent);clip-path:polygon(0 78%,12% 65%,22% 75%,34% 30%,45% 60%,56% 20%,67% 49%,78% 12%,88% 44%,100% 15%,100% 100%,0 100%)}
+.bio-label{letter-spacing:1px;margin-bottom:4px}
+.bio-bracket{position:absolute;z-index:2;inset:18% 19%;pointer-events:none;border:0}
+.bio-bracket:before,.bio-bracket:after{content:"";position:absolute;width:22px;height:22px;border-color:#aafff8;border-style:solid;filter:drop-shadow(0 0 7px #4fffff)}
+.bio-bracket:before{top:0;left:0;border-width:2px 0 0 2px}.bio-bracket:after{top:0;right:0;border-width:2px 2px 0 0}
+.bio-corners{position:absolute;inset:18% 19%;z-index:2;pointer-events:none}
+.bio-corners:before,.bio-corners:after{content:"";position:absolute;bottom:0;width:22px;height:22px;border-color:#aafff8;border-style:solid;filter:drop-shadow(0 0 7px #4fffff)}
+.bio-corners:before{left:0;border-width:0 0 2px 2px}.bio-corners:after{right:0;border-width:0 2px 2px 0}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes sweep{to{transform:translateX(100%)}}
+@media(max-width:520px){.bio-side{width:12%;font-size:7px}.bio-left{left:1%}.bio-right{right:1%}.bio-chart{height:24px}.bio-bracket,.bio-corners{inset:20% 16%}}
+
+#scanDashboard{background:#061720;border:1px solid #17616b;border-radius:12px;padding:12px;margin:10px 0;color:#d9fffb;font-family:Arial,sans-serif}
+#scanDashboard h2{font-size:17px;margin:0 0 8px;color:#65fff2}
+.capture-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:9px 0}
+.capture-row button{flex:1}
+#savedScans{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.scan-card{background:#09232c;border:1px solid #23616a;border-radius:9px;padding:9px;font-size:11px;overflow-wrap:anywhere}
+.scan-card img{width:100%;height:130px;object-fit:cover;border-radius:6px;background:#02090e}
+.scan-card b{color:#8bfff5}
+.consent{font:12px/1.5 Arial,sans-serif;color:#d3eeee;background:#09232c;padding:10px;border-radius:8px}
+.consent input{margin-right:7px;transform:scale(1.15)}
+#storageStatus{font-size:11px;color:#8bfff5}
+
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:100;background:#02090ef5;border-top:1px solid #17616b;display:flex;gap:8px;padding:8px max(12px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(12px)}.bottom-nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;text-decoration:none;color:#a8dedd;border:1px solid #17616b;border-radius:10px;background:#071923;font:bold 9px Arial,sans-serif;letter-spacing:.6px}.bottom-nav a[href="#adminDashboard"]{color:#65fff2;border-color:#27bdb3;background:#0a3038}.nav-icon{font-size:22px;line-height:1}
 #adminDashboard{background:#071923;border:1px solid #23717a;border-radius:14px;padding:14px;margin:10px 0 16px;font-family:Arial,sans-serif;box-shadow:0 8px 28px #0008}
 .admin-top{display:flex;justify-content:space-between;gap:10px;align-items:center}.admin-kicker{font-size:10px;letter-spacing:2px;color:#65fff2}.admin-top h2{margin:5px 0;color:#efffff;font-size:22px}.admin-top p{margin:0;color:#8bbbc0;font-size:12px}.admin-badge{border:1px solid #168e80;color:#8dfff5;padding:7px;border-radius:7px;font-size:9px;white-space:nowrap}
@@ -48,28 +117,9 @@
 </style></head><body><main class="app">
 <header class="head"><div class="title">FACE &amp; EYE SCANNER</div><div class="subtitle">REAL-TIME FACE LANDMARKS · EYE MOVEMENT · LOCAL SCAN RECORDS</div></header>
 
-\n<section class="stage" id="scanner"><div class="bio-side bio-left"><div><div class="bio-label">FACE MAP</div><div class="bio-ring"><b>◎</b></div></div><div><div class="bio-label">ALIGNMENT</div><div class="bio-ring"><b>✓</b></div></div><div><div class="bio-label">LIVE SIGNAL</div><div class="bio-chart"><i></i></div></div></div><div class="bio-side bio-right"><div><div class="bio-label">EYE TRACK</div><div class="bio-ring"><b>◉</b></div></div><div><div class="bio-label">MOTION</div><div class="bio-chart"><i></i></div></div><div><div class="bio-label">LIVENESS</div><div class="bio-ring"><b>◇</b></div></div></div><div class="bio-bracket"></div><div class="bio-corners"></div><div class="liveness"><div class="livehead">LOGIN VIA FACE</div><div class="look l">LOOK LEFT</div><div class="look r">LOOK RIGHT</div><div class="look u">LOOK UP</div><div class="look d">LOOK DOWN</div><div class="arrow al">‹‹</div><div class="arrow ar">››</div><div class="livefoot" id="liveCheck">LIVENESS &amp; ALIGNMENT CHECK<small id="liveSub">Follow the direction prompts to complete the check.</small></div></div><video id="cam" autoplay playsinline muted></video><canvas id="overlay"></canvas><div class="hud"><span>TRACKING: <b id="trackState">OFF</b></span><span id="fps">0 FPS</span></div><div class="corners"></div><div class="beam"></div><div class="prompt" id="prompt">Start camera. Move your head and eyes to see the points follow.</div></section>
-<div class="controls"><select id="camera"><option value="">Front camera (default)</option></select><button class="start" id="start">START TRACKING</button><button id="stop" disabled>STOP</button></div>
-<section class="stats"><div class="stat">FACE POSITION<b id="facePos">Waiting</b></div><div class="stat">FACE MOVEMENT<b id="faceMove">Waiting</b></div><div class="stat">LEFT EYE / IRIS<b id="left">Waiting</b></div><div class="stat">RIGHT EYE / IRIS<b id="right">Waiting</b></div><div class="stat">EYE DIRECTION<b id="gaze">Waiting</b></div><div class="stat">HEAD ANGLE<b id="angle">Waiting</b></div></section>
+\n<section class="stage" id="scanner"><div class="bio-side bio-left"><div><div class="bio-label">FACE MAP</div><div class="bio-ring"><b>◎</b></div></div><div><div class="bio-label">ALIGNMENT</div><div class="bio-ring"><b>✓</b></div></div><div><div class="bio-label">LIVE SIGNAL</div><div class="bio-chart"><i></i></div></div></div><div class="bio-side bio-right"><div><div class="bio-label">EYE TRACK</div><div class="bio-ring"><b>◉</b></div></div><div><div class="bio-label">MOTION</div><div class="bio-chart"><i></i></div></div><div><div class="bio-label">LIVENESS</div><div class="bio-ring"><b>◇</b></div></div></div><div class="bio-bracket"></div><div class="bio-corners"></div><div class="liveness"><div class="livehead">LOGIN VIA FACE</div><div class="look l">LOOK LEFT</div><div class="look r">LOOK RIGHT</div><div class="look u">LOOK UP</div><div class="look d">LOOK DOWN</div><div class="arrow al">‹‹</div><div class="arrow ar">››</div><div class="livefoot" id="liveCheck">LIVENESS &amp; ALIGNMENT CHECK<small id="liveSub">Follow the direction prompts to complete the check.</small></div></div><video id="cam" autoplay playsinline muted></video><canvas id="overlay"></canvas><div class="hud"><span>TRACKING: <b id="trackState">OFF</b></span><span id="fps">0 FPS</span></div><div class="corners"></div><div class="beam"></div><div class="prompt" id="prompt">Start camera. Move your head and eyes to see the points follow.</div>
+<section class="app-view" id="recordsView"><div class="records-heading"><h2>Saved Face &amp; Eye Scan Records</h2><input id="scanSearch" type="search" placeholder="Search saved records…"></div><div id="savedScans"></div><p class="admin-note">Records are stored only in this browser on this device. Keep these sensitive records private.</p></section>
 
-<div class="help">This page tracks visible face and eye landmarks live in your browser. Scan saving is optional and requires your consent. Records stay in this browser on this device; this is not certified identity or iris recognition.</div>
-<section id="adminDashboard">
- <div class="admin-top"><div><div class="admin-kicker">CONTROL CENTRE</div><h2>Administrator Dashboard</h2><p>Face &amp; eye scan management</p></div><div class="admin-badge">LOCAL ADMIN VIEW</div></div>
- <div class="admin-metrics">
-  <div class="metric"><span>TOTAL SCANS</span><b id="adminTotal">0</b></div>
-  <div class="metric"><span>TODAY'S SCANS</span><b id="adminToday">0</b></div>
-  <div class="metric"><span>LAST SCAN</span><b id="adminLast">—</b></div>
-  <div class="metric"><span>CAMERA STATUS</span><b id="adminCamera">OFF</b></div>
- </div>
- <div class="admin-actions"><button id="adminRefresh" type="button">REFRESH DASHBOARD</button><button id="adminExport" type="button">EXPORT SCAN DATA</button><button id="clearScans" type="button">DELETE ALL RECORDS</button></div>
- <div class="admin-storage"><b>SCAN STORAGE &amp; CONSENT</b><div class="consent"><label><input type="checkbox" id="saveConsent"> I understand and agree to save face-scan pictures and facial/eye measurement details on this device. These records are sensitive. They are not uploaded to a server by this page. I can delete them below.</label></div>
- <div class="capture-row"><button id="captureToggle" type="button">ENABLE LOCAL SCAN SAVING</button><button id="refreshScans" type="button">REFRESH RECORDS</button></div>
- <div id="storageStatus">Saving is OFF. Tick the consent box, then enable saving to begin capturing a frame every 3 seconds while a face is detected.</div></div>
- <div class="records-heading"><h3>Saved Face &amp; Eye Scan Records</h3><input id="scanSearch" type="search" placeholder="Search saved records…"></div>
- <div id="savedScans"></div>
- <p class="admin-note">Privacy: records are stored only in this browser on this device. This is a local dashboard, not a secured multi-user administrator system. Do not use it for real identity verification or clinical diagnosis.</p>
-</section>
-<nav class="bottom-nav" aria-label="Main navigation"><a href="#scanner"><span class="nav-icon">◎</span><span>TRACKING</span></a><a href="#adminDashboard"><span class="nav-icon">▦</span><span>DASHBOARD</span></a><a href="#savedScans"><span class="nav-icon">▤</span><span>RECORDS</span></a></nav>
 
 </main>
 <script type="module">
@@ -115,6 +165,23 @@ $("captureToggle").addEventListener("click",()=>{if(!savingEnabled){if(!$("saveC
 $("refreshScans").addEventListener("click",renderScans);
 $("clearScans").addEventListener("click",async()=>{if(!confirm("Permanently delete every locally saved face and eye scan on this device?"))return;const db=await openScanDB();await new Promise((resolve,reject)=>{const tx=db.transaction("scans","readwrite");tx.objectStore("scans").clear();tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});$("storageStatus").textContent="All locally saved scans have been deleted.";await renderScans()});
 renderScans();
+
+function showView(viewId){
+  const allowed=["trackingView","dashboardView","recordsView"];
+  if(!allowed.includes(viewId)) viewId="trackingView";
+  document.querySelectorAll(".app-view").forEach(view=>view.classList.toggle("active",view.id===viewId));
+  document.querySelectorAll(".bottom-nav a[data-view]").forEach(link=>{
+    const active=link.dataset.view===viewId;
+    link.classList.toggle("active",active);
+    if(active) link.setAttribute("aria-current","page"); else link.removeAttribute("aria-current");
+  });
+  if(viewId==="recordsView") renderScans();
+  if(viewId==="dashboardView") renderScans();
+  history.replaceState(null,"","#"+viewId);
+}
+document.querySelectorAll(".bottom-nav a[data-view]").forEach(link=>link.addEventListener("click",event=>{event.preventDefault();showView(link.dataset.view)}));
+showView(location.hash==="#dashboardView"?"dashboardView":location.hash==="#recordsView"?"recordsView":"trackingView");
+
 $("adminRefresh").addEventListener("click",async()=>{await renderScans();$("adminCamera").textContent=stream?"ON":"OFF"});
 $("scanSearch").addEventListener("input",renderScans);
 $("adminExport").addEventListener("click",async()=>{try{const rows=await getScans();const blob=new Blob([JSON.stringify(rows,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="face-eye-scan-records.json";a.click();URL.revokeObjectURL(url);$("storageStatus").textContent="Exported "+rows.length+" scan record(s). Keep this sensitive file private."}catch(e){$("storageStatus").textContent="Export failed: "+e.message}});
