@@ -68,7 +68,7 @@
 <div class="controls"><select id="camera"><option value="">Front camera (default)</option></select><button class="start" id="start">START TRACKING</button><button id="stop" disabled>STOP</button></div>
 <section class="stats"><div class="stat">FACE POSITION<b id="facePos">Waiting</b></div><div class="stat">FACE MOVEMENT<b id="faceMove">Waiting</b></div><div class="stat">LEFT EYE / IRIS<b id="left">Waiting</b></div><div class="stat">RIGHT EYE / IRIS<b id="right">Waiting</b></div><div class="stat">EYE DIRECTION<b id="gaze">Waiting</b></div><div class="stat">HEAD ANGLE<b id="angle">Waiting</b></div></section>
 
-<div class="help">This page tracks visible face and eye landmarks live in your browser. The points should move with your facial features as you move. It does not identify a person, save facial data, or provide certified iris recognition.</div>
+<div class="help">This page tracks visible face and eye landmarks live in your browser. Scan saving is optional and requires your consent. Records stay in this browser on this device; this is not certified identity or iris recognition.</div>
 </main>
 <script type="module">
 import {FaceLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -113,6 +113,10 @@ $("captureToggle").addEventListener("click",()=>{if(!savingEnabled){if(!$("saveC
 $("refreshScans").addEventListener("click",renderScans);
 $("clearScans").addEventListener("click",async()=>{if(!confirm("Permanently delete every locally saved face and eye scan on this device?"))return;const db=await openScanDB();await new Promise((resolve,reject)=>{const tx=db.transaction("scans","readwrite");tx.objectStore("scans").clear();tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});$("storageStatus").textContent="All locally saved scans have been deleted.";await renderScans()});
 renderScans();
+$("adminRefresh").addEventListener("click",async()=>{await renderScans();$("adminCamera").textContent=stream?"ON":"OFF"});
+$("scanSearch").addEventListener("input",renderScans);
+$("adminExport").addEventListener("click",async()=>{try{const rows=await getScans();const blob=new Blob([JSON.stringify(rows,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="face-eye-scan-records.json";a.click();URL.revokeObjectURL(url);$("storageStatus").textContent="Exported "+rows.length+" scan record(s). Keep this sensitive file private."}catch(e){$("storageStatus").textContent="Export failed: "+e.message}});
+$("adminCamera").textContent=stream?"ON":"OFF";
 
 function startLoop(){if(!stream)return;if(v.readyState>=2&&v.currentTime!==lastT){lastT=v.currentTime;c.width=Math.round(c.clientWidth*devicePixelRatio);c.height=Math.round(c.clientHeight*devicePixelRatio);let res=model.detectForVideo(v,performance.now()),p=res.faceLandmarks?.[0];if(p){smoothLandmarks=p.map((q,i)=>{const old=smoothLandmarks?.[i];return old?{x:old.x*.38+q.x*.62,y:old.y*.38+q.y*.62,z:old.z*.38+q.z*.62}:q});p=smoothLandmarks;}g.clearRect(0,0,c.width,c.height);
 if(p){g.save();g.strokeStyle="rgba(65,245,235,.24)";g.lineWidth=.65*devicePixelRatio;g.shadowColor="#40fff0";g.shadowBlur=3;
