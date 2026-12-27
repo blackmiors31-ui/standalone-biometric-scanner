@@ -151,6 +151,15 @@ function init3D(){
  const outlineGeometry=new THREE.BufferGeometry();outlineGeometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(contour.length*3),3));faceModelGroup.userData.faceOutline=new THREE.Line(outlineGeometry,new THREE.LineBasicMaterial({color:0xa2fff8}));faceModelGroup.userData.faceOutline.frustumCulled=false;faceModelGroup.add(faceModelGroup.userData.faceOutline);
  eyeGroup3D=new THREE.Group();faceModelGroup.add(eyeGroup3D);
  headExtras3D=new THREE.Group();faceModelGroup.add(headExtras3D);
+ // Rear cranium and neck provide estimated volume when the tracked face is inspected from the side.
+ const rearHeadMat=new THREE.MeshStandardMaterial({color:0x246d70,roughness:.82,metalness:.02,transparent:true,opacity:.32,side:THREE.DoubleSide});
+ const neckMat=new THREE.MeshStandardMaterial({color:0x277d7b,roughness:.78,transparent:true,opacity:.48,side:THREE.DoubleSide});
+ const jawVolumeMat=new THREE.MeshStandardMaterial({color:0x329c96,roughness:.72,transparent:true,opacity:.30,side:THREE.DoubleSide});
+ const rearCranium3D=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),rearHeadMat);headExtras3D.add(rearCranium3D);
+ const neck3D=new THREE.Mesh(new THREE.CylinderGeometry(.24,.34,.9,32,1,true),neckMat);headExtras3D.add(neck3D);
+ const jawSideL3D=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),jawVolumeMat),jawSideR3D=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),jawVolumeMat);headExtras3D.add(jawSideL3D,jawSideR3D);
+ const chinVolume3D=new THREE.Mesh(new THREE.SphereGeometry(1,28,18),jawVolumeMat);headExtras3D.add(chinVolume3D);
+ facial3D.rearCranium3D=rearCranium3D;facial3D.neck3D=neck3D;facial3D.jawSideL3D=jawSideL3D;facial3D.jawSideR3D=jawSideR3D;facial3D.chinVolume3D=chinVolume3D;
  const skinMat=new THREE.MeshStandardMaterial({color:0x38bdb5,roughness:.72,transparent:true,opacity:.88});
  const hairMat=new THREE.MeshStandardMaterial({color:0x16343b,roughness:.9});
  const earGeo=new THREE.SphereGeometry(1,24,18);
@@ -174,7 +183,7 @@ function init3D(){
  const upperLipLine=makeLandmarkLine(0x073b40),lowerLipLine=makeLandmarkLine(0x9afff1);
  facial3D={eyeL,eyeR,irisL,irisR,pupilL,pupilR,noseBridge,nostrilL,nostrilR,cheekL,cheekR,upperLipLine,lowerLipLine};
  const grid=new THREE.GridHelper(4,20,0x155a63,0x10343d);grid.position.y=-1.45;scene3D.add(grid);
- let dragging=false,px=0,py=0;modelCanvas.addEventListener("pointerdown",e=>{dragging=true;px=e.clientX;py=e.clientY;modelCanvas.setPointerCapture(e.pointerId)});modelCanvas.addEventListener("pointerup",()=>dragging=false);modelCanvas.addEventListener("pointercancel",()=>dragging=false);modelCanvas.addEventListener("pointermove",e=>{if(!dragging)return;faceMesh.rotation.y+=(e.clientX-px)*.009;faceMesh.rotation.x+=(e.clientY-py)*.009;px=e.clientX;py=e.clientY});modelCanvas.addEventListener("wheel",e=>{e.preventDefault();camera3D.position.z=THREE.MathUtils.clamp(camera3D.position.z+e.deltaY*.004,2.7,9)},{passive:false});
+ let dragging=false,px=0,py=0;modelCanvas.addEventListener("pointerdown",e=>{dragging=true;px=e.clientX;py=e.clientY;modelCanvas.setPointerCapture(e.pointerId)});modelCanvas.addEventListener("pointerup",()=>dragging=false);modelCanvas.addEventListener("pointercancel",()=>dragging=false);modelCanvas.addEventListener("pointermove",e=>{if(!dragging)return;faceModelGroup.rotation.y+=(e.clientX-px)*.009;faceModelGroup.rotation.x+=(e.clientY-py)*.009;px=e.clientX;py=e.clientY});modelCanvas.addEventListener("wheel",e=>{e.preventDefault();camera3D.position.z=THREE.MathUtils.clamp(camera3D.position.z+e.deltaY*.004,2.7,9)},{passive:false});
  function render(){requestAnimationFrame(render);if(!modelReady&&faceMesh)faceMesh.rotation.y+=.001;const w=modelCanvas.clientWidth||320,h=modelCanvas.clientHeight||300;const dpr=Math.min(devicePixelRatio,2);if(modelCanvas.width!==Math.round(w*dpr)||modelCanvas.height!==Math.round(h*dpr)){renderer3D.setSize(w,h,false);camera3D.aspect=w/h;camera3D.updateProjectionMatrix()}renderer3D.render(scene3D,camera3D)}render();
 }
 function update3D(points){
@@ -190,6 +199,16 @@ function update3D(points){
  if(points.length>=478){leftEye3D.position.copy(mid([468,469,470,471,472]));rightEye3D.position.copy(mid([473,474,475,476,477]));leftEye3D.scale.set(.82,.82,.82);rightEye3D.scale.set(.82,.82,.82)}
  const faceLeft=vertices[234*3],faceRight=vertices[454*3],faceTop=vertices[10*3+1],faceBottom=vertices[152*3+1];
  const faceMidY=(faceTop+faceBottom)/2,fw=Math.abs(faceRight-faceLeft),fh=Math.abs(faceBottom-faceTop);
+ // Scale and place the estimated rear skull, jaw volumes and neck from the current face bounds.
+ facial3D.rearCranium3D.position.set((faceLeft+faceRight)/2,faceMidY+fh*.035,-.31);
+ facial3D.rearCranium3D.scale.set(fw*.53,fh*.61,Math.max(.25,fw*.48));
+ facial3D.neck3D.position.set((faceLeft+faceRight)/2,faceBottom-fh*.70,-.16);
+ facial3D.neck3D.scale.set(Math.max(.72,fw*1.05),Math.max(.72,fh*1.12),Math.max(.72,fw*1.02));
+ facial3D.jawSideL3D.position.set(faceLeft+fw*.18,faceMidY-fh*.28,-.035);
+ facial3D.jawSideR3D.position.set(faceRight-fw*.18,faceMidY-fh*.28,-.035);
+ facial3D.jawSideL3D.scale.set(fw*.16,fh*.23,.13);facial3D.jawSideR3D.scale.copy(facial3D.jawSideL3D.scale);
+ facial3D.chinVolume3D.position.copy(mid([152,377,400,148,176]));facial3D.chinVolume3D.position.z-=.045;
+ facial3D.chinVolume3D.scale.set(fw*.20,fh*.085,.11);
  earLeft3D.position.set(faceLeft-fw*.075,faceMidY-.03,.015);earRight3D.position.set(faceRight+fw*.075,faceMidY-.03,.015);
  earLeft3D.scale.set(fw*.105,fh*.145,.105);earRight3D.scale.copy(earLeft3D.scale);
  hairCap3D.position.set((faceLeft+faceRight)/2,faceTop+fh*.045,-.075);hairCap3D.scale.set(fw*.59,fh*.29,.27);
