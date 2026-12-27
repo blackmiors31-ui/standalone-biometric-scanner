@@ -83,7 +83,7 @@ const contour=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,40
 const eyeL=[33,160,158,133,153,144,163,7],eyeR=[362,385,387,263,373,380,390,249];
 const irisL=[468,469,470,471,472],irisR=[473,474,475,476,477];
 function P(p){return{x:p.x*c.width,y:p.y*c.height}}
-const modelCanvas=$("face3d");let renderer3D,scene3D,camera3D,faceGeometry,faceMesh,leftEye3D,rightEye3D,eyeGroup3D,faceModelGroup,modelReady=false;
+const modelCanvas=$("face3d");let renderer3D,scene3D,camera3D,faceGeometry,faceMesh,leftEye3D,rightEye3D,eyeGroup3D,faceModelGroup,modelReady=false,headExtras3D,earLeft3D,earRight3D,hairCap3D,noseTip3D;
 function init3D(){
  scene3D=new THREE.Scene();scene3D.background=new THREE.Color(0x020b12);
  camera3D=new THREE.PerspectiveCamera(38,1,.1,100);camera3D.position.set(0,0,5.5);
@@ -93,6 +93,13 @@ function init3D(){
  const wireMat=new THREE.MeshBasicMaterial({color:0x65fff2,wireframe:true,transparent:true,opacity:.72,side:THREE.DoubleSide});const faceWire=new THREE.Mesh(faceGeometry,wireMat);faceModelGroup.add(faceWire);
  const outlineGeometry=new THREE.BufferGeometry();outlineGeometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(contour.length*3),3));const outlineLine=new THREE.Line(outlineGeometry,new THREE.LineBasicMaterial({color:0xa2fff8}));outlineLine.frustumCulled=false;faceModelGroup.add(outlineLine);
  eyeGroup3D=new THREE.Group();faceModelGroup.add(eyeGroup3D);
+ headExtras3D=new THREE.Group();faceModelGroup.add(headExtras3D);
+ const skinMat=new THREE.MeshStandardMaterial({color:0x38bdb5,roughness:.72,transparent:true,opacity:.88});
+ const hairMat=new THREE.MeshStandardMaterial({color:0x16343b,roughness:.9});
+ const earGeo=new THREE.SphereGeometry(1,24,18);
+ earLeft3D=new THREE.Mesh(earGeo,skinMat);earRight3D=new THREE.Mesh(earGeo,skinMat);headExtras3D.add(earLeft3D,earRight3D);
+ hairCap3D=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),hairMat);headExtras3D.add(hairCap3D);
+ noseTip3D=new THREE.Mesh(new THREE.SphereGeometry(.055,18,14),new THREE.MeshStandardMaterial({color:0x8bfff5}));headExtras3D.add(noseTip3D);
  const makeEye=(color)=>new THREE.Mesh(new THREE.SphereGeometry(.105,18,14),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.4,roughness:.25}));
  leftEye3D=makeEye(0x63fff1);rightEye3D=makeEye(0x78bfff);eyeGroup3D.add(leftEye3D,rightEye3D);
  const grid=new THREE.GridHelper(4,20,0x155a63,0x10343d);grid.position.y=-1.45;scene3D.add(grid);
@@ -110,6 +117,13 @@ function update3D(points){
  faceGeometry.setAttribute("position",new THREE.BufferAttribute(vertices,3));faceGeometry.setIndex(tri);faceGeometry.computeVertexNormals();
  const mid=(ids)=>{let x=0,y=0,z=0;ids.forEach(i=>{x+=vertices[i*3]/ids.length;y+=vertices[i*3+1]/ids.length;z+=vertices[i*3+2]/ids.length});return new THREE.Vector3(x,y,z)};
  if(points.length>=478){leftEye3D.position.copy(mid([468,469,470,471,472]));rightEye3D.position.copy(mid([473,474,475,476,477]));leftEye3D.scale.set(.82,.82,.82);rightEye3D.scale.set(.82,.82,.82)}
+ const faceLeft=vertices[234*3],faceRight=vertices[454*3],faceTop=vertices[10*3+1],faceBottom=vertices[152*3+1];
+ const faceMidY=(faceTop+faceBottom)/2,fw=Math.abs(faceRight-faceLeft),fh=Math.abs(faceBottom-faceTop);
+ earLeft3D.position.set(faceLeft-fw*.075,faceMidY-.03,.015);earRight3D.position.set(faceRight+fw*.075,faceMidY-.03,.015);
+ earLeft3D.scale.set(fw*.105,fh*.145,.105);earRight3D.scale.copy(earLeft3D.scale);
+ hairCap3D.position.set((faceLeft+faceRight)/2,faceTop+fh*.045,-.075);hairCap3D.scale.set(fw*.59,fh*.29,.27);
+ noseTip3D.position.copy(mid([1,2,98,97,99]));
+ // Ears and hair are estimated visual proxies; MediaPipe FaceLandmarker does not provide hair/ear landmarks.
  // Draw the tracked forehead, cheeks and jawline as a continuous 3D silhouette.
  const outlinePos=outlineLine.geometry.attributes.position;contour.forEach((id,i)=>{outlinePos.setXYZ(i,vertices[id*3],vertices[id*3+1],vertices[id*3+2]+.012)});outlinePos.needsUpdate=true;outlineLine.geometry.computeBoundingSphere();
  // Estimate head pose from live landmarks and orient the enlarged 3D surface.
