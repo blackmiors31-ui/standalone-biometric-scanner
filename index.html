@@ -92,6 +92,7 @@ const eyeL=[33,160,158,133,153,144,163,7],eyeR=[362,385,387,263,373,380,390,249]
 const irisL=[468,469,470,471,472],irisR=[473,474,475,476,477];
 function P(p){return{x:p.x*c.width,y:p.y*c.height}}
 const modelCanvas=$("face3d");let renderer3D,scene3D,camera3D,faceGeometry,faceMesh,leftEye3D,rightEye3D,eyeGroup3D,faceModelGroup,modelReady=false,headExtras3D,earLeft3D,earRight3D,hairCap3D,noseTip3D,faceOutlineUnused;
+let facial3D={};
 function init3D(){
  scene3D=new THREE.Scene();scene3D.background=new THREE.Color(0x020b12);
  camera3D=new THREE.PerspectiveCamera(38,1,.1,100);camera3D.position.set(0,0,5.5);
@@ -123,6 +124,7 @@ function init3D(){
  const cheekL=detailSphere(0x2aa49e),cheekR=detailSphere(0x2aa49e);cheekL.scale.set(.19,.13,.07);cheekR.scale.copy(cheekL.scale);headExtras3D.add(cheekL,cheekR);
  const makeLandmarkLine=(color)=>{const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(16*3),3));const obj=new THREE.Line(geo,new THREE.LineBasicMaterial({color,transparent:true,opacity:.95}));obj.frustumCulled=false;headExtras3D.add(obj);return obj};
  const upperLipLine=makeLandmarkLine(0x073b40),lowerLipLine=makeLandmarkLine(0x9afff1);
+ facial3D={eyeL,eyeR,irisL,irisR,pupilL,pupilR,noseBridge,nostrilL,nostrilR,cheekL,cheekR,upperLipLine,lowerLipLine};
  const grid=new THREE.GridHelper(4,20,0x155a63,0x10343d);grid.position.y=-1.45;scene3D.add(grid);
  let dragging=false,px=0,py=0;modelCanvas.addEventListener("pointerdown",e=>{dragging=true;px=e.clientX;py=e.clientY;modelCanvas.setPointerCapture(e.pointerId)});modelCanvas.addEventListener("pointerup",()=>dragging=false);modelCanvas.addEventListener("pointercancel",()=>dragging=false);modelCanvas.addEventListener("pointermove",e=>{if(!dragging)return;faceMesh.rotation.y+=(e.clientX-px)*.009;faceMesh.rotation.x+=(e.clientY-py)*.009;px=e.clientX;py=e.clientY});modelCanvas.addEventListener("wheel",e=>{e.preventDefault();camera3D.position.z=THREE.MathUtils.clamp(camera3D.position.z+e.deltaY*.004,2.7,9)},{passive:false});
  function render(){requestAnimationFrame(render);if(!modelReady&&faceMesh)faceMesh.rotation.y+=.001;const w=modelCanvas.clientWidth||320,h=modelCanvas.clientHeight||300;const dpr=Math.min(devicePixelRatio,2);if(modelCanvas.width!==Math.round(w*dpr)||modelCanvas.height!==Math.round(h*dpr)){renderer3D.setSize(w,h,false);camera3D.aspect=w/h;camera3D.updateProjectionMatrix()}renderer3D.render(scene3D,camera3D)}render();
@@ -146,17 +148,17 @@ function update3D(points){
  noseTip3D.position.copy(mid([1,2,98,97,99]));
  // Add depth cues for the eye sockets, eyeballs, nose bridge, nostrils, cheeks and lips.
  const eyeLeft=mid([33,133,159,145]),eyeRight=mid([362,263,386,374]);
- eyeL.position.copy(eyeLeft);eyeR.position.copy(eyeRight);
+ facial3D.eyeL.position.copy(eyeLeft);facial3D.eyeR.position.copy(eyeRight);
  const irisLeft=mid([468,469,470,471,472]),irisRight=mid([473,474,475,476,477]);
- irisL.position.copy(irisLeft);irisR.position.copy(irisRight);
- pupilL.position.copy(irisLeft);pupilR.position.copy(irisRight);
- pupilL.position.z+=.025;pupilR.position.z+=.025;irisL.position.z+=.012;irisR.position.z+=.012;
- const bridgeTop=mid([168,6]),bridgeBottom=mid([1,2,98]);noseBridge.position.copy(bridgeTop).lerp(bridgeBottom,.52);
- const noseW=mid([98,97,99]);nostrilL.position.copy(mid([98,97])).setZ(noseW.z+.035);nostrilR.position.copy(mid([98,99])).setZ(noseW.z+.035);
- cheekL.position.copy(mid([50,101,205]));cheekR.position.copy(mid([280,330,425]));
+ facial3D.irisL.position.copy(irisLeft);facial3D.irisR.position.copy(irisRight);
+ facial3D.pupilL.position.copy(irisLeft);facial3D.pupilR.position.copy(irisRight);
+ facial3D.pupilL.position.z+=.025;facial3D.pupilR.position.z+=.025;facial3D.irisL.position.z+=.012;facial3D.irisR.position.z+=.012;
+ const bridgeTop=mid([168,6]),bridgeBottom=mid([1,2,98]);facial3D.noseBridge.position.copy(bridgeTop).lerp(bridgeBottom,.52);
+ const noseW=mid([98,97,99]);facial3D.nostrilL.position.copy(mid([98,97])).setZ(noseW.z+.035);facial3D.nostrilR.position.copy(mid([98,99])).setZ(noseW.z+.035);
+ facial3D.cheekL.position.copy(mid([50,101,205]));facial3D.cheekR.position.copy(mid([280,330,425]));
  const setFeatureLine=(obj,ids)=>{const attr=obj.geometry.attributes.position;ids.forEach((id,i)=>{const q=points[id];attr.setXYZ(i,(q.x-.5)*3.35,(.5-q.y)*3.35,-q.z*3.2+.035)});obj.geometry.setDrawRange(0,ids.length);attr.needsUpdate=true;obj.geometry.computeBoundingSphere()};
- setFeatureLine(upperLipLine,[61,185,40,39,37,0,267,269,270,409,291]);
- setFeatureLine(lowerLipLine,[61,146,91,181,84,17,314,405,321,375,291]);
+ setFeatureLine(facial3D.upperLipLine,[61,185,40,39,37,0,267,269,270,409,291]);
+ setFeatureLine(facial3D.lowerLipLine,[61,146,91,181,84,17,314,405,321,375,291]);
 
  // Ears and hair are estimated visual proxies; MediaPipe FaceLandmarker does not provide hair/ear landmarks.
  // Draw the tracked forehead, cheeks and jawline as a continuous 3D silhouette.
