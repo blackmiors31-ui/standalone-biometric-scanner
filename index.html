@@ -156,6 +156,13 @@ function init3D(){
  const neckMat=new THREE.MeshStandardMaterial({color:0x277d7b,roughness:.78,transparent:true,opacity:.48,side:THREE.DoubleSide});
  const jawVolumeMat=new THREE.MeshStandardMaterial({color:0x329c96,roughness:.72,transparent:true,opacity:.30,side:THREE.DoubleSide});
  const rearCranium3D=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),rearHeadMat);headExtras3D.add(rearCranium3D);
+ const skullWire3D=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.MeshBasicMaterial({color:0x58fff1,wireframe:true,transparent:true,opacity:.34}));
+ headExtras3D.add(skullWire3D);
+ const neckWire3D=new THREE.Mesh(new THREE.CylinderGeometry(.24,.34,.9,24,8,true),new THREE.MeshBasicMaterial({color:0x58fff1,wireframe:true,transparent:true,opacity:.38}));
+ headExtras3D.add(neckWire3D);
+ const neckRings3D=new THREE.Group();headExtras3D.add(neckRings3D);
+ for(let j=0;j<5;j++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.27+j*.012,.004,5,48),new THREE.MeshBasicMaterial({color:0x69fff3,transparent:true,opacity:.5}));ring.rotation.x=Math.PI/2;ring.position.y=.31-j*.14;neckRings3D.add(ring)}
+ facial3D.skullWire3D=skullWire3D;facial3D.neckWire3D=neckWire3D;facial3D.neckRings3D=neckRings3D;
  const neck3D=new THREE.Mesh(new THREE.CylinderGeometry(.24,.34,.9,32,1,true),neckMat);headExtras3D.add(neck3D);
  const jawSideL3D=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),jawVolumeMat),jawSideR3D=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),jawVolumeMat);headExtras3D.add(jawSideL3D,jawSideR3D);
  const chinVolume3D=new THREE.Mesh(new THREE.SphereGeometry(1,28,18),jawVolumeMat);headExtras3D.add(chinVolume3D);
@@ -202,8 +209,16 @@ function update3D(points){
  // Scale and place the estimated rear skull, jaw volumes and neck from the current face bounds.
  facial3D.rearCranium3D.position.set((faceLeft+faceRight)/2,faceMidY+fh*.035,-.31);
  facial3D.rearCranium3D.scale.set(fw*.53,fh*.61,Math.max(.25,fw*.48));
+ facial3D.skullWire3D.position.copy(facial3D.rearCranium3D.position);
+ facial3D.skullWire3D.scale.copy(facial3D.rearCranium3D.scale);
+
  facial3D.neck3D.position.set((faceLeft+faceRight)/2,faceBottom-fh*.70,-.16);
  facial3D.neck3D.scale.set(Math.max(.72,fw*1.05),Math.max(.72,fh*1.12),Math.max(.72,fw*1.02));
+ facial3D.neckWire3D.position.copy(facial3D.neck3D.position);
+ facial3D.neckWire3D.scale.copy(facial3D.neck3D.scale);
+ facial3D.neckRings3D.position.copy(facial3D.neck3D.position);
+ facial3D.neckRings3D.scale.set(Math.max(.72,fw*1.05),Math.max(.72,fh*1.12),Math.max(.72,fw*1.02));
+
  facial3D.jawSideL3D.position.set(faceLeft+fw*.18,faceMidY-fh*.28,-.035);
  facial3D.jawSideR3D.position.set(faceRight-fw*.18,faceMidY-fh*.28,-.035);
  facial3D.jawSideL3D.scale.set(fw*.16,fh*.23,.13);facial3D.jawSideR3D.scale.copy(facial3D.jawSideL3D.scale);
