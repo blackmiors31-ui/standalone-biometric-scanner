@@ -173,11 +173,11 @@ button{white-space:normal;overflow-wrap:anywhere}
 
 
 <section class="app-view" id="enrollmentView">
- <div class="gallery-head"><h2>FACE ENROLLMENT</h2><p>Create a profile for a future face-recognition service.</p></div>
+ <div class="gallery-head"><h2>FACE ENROLLMENT</h2><p>Create an account, sign in, and record your explicit consent for face-enrollment testing.</p></div>
  <style>
  #enrollmentView .enroll-card{margin:12px 0;padding:14px;background:#061720;border:1px solid #17616b;border-radius:12px}
  #enrollmentView label{display:block;color:#a8d6d8;font-size:11px;margin:12px 0 6px}
- #enrollmentView input[type=text],#enrollmentView input[type=email],#enrollmentView input[type=tel]{width:100%;padding:12px;border-radius:8px;border:1px solid #28717a;background:#03121a;color:#fff;font:inherit}
+ #enrollmentView input[type=text],#enrollmentView input[type=email],#enrollmentView input[type=tel],#enrollmentView input[type=password]{width:100%;padding:12px;border-radius:8px;border:1px solid #28717a;background:#03121a;color:#fff;font:inherit}
  #enrollmentView .enroll-consent{display:flex;gap:9px;align-items:flex-start;line-height:1.5}
  #enrollmentView .enroll-consent input{margin-top:2px}
  #enrollmentView .enroll-status{margin-top:12px;padding:12px;border-radius:8px;background:#03121a;color:#c9eeee;font-size:10px;line-height:1.5}
@@ -189,12 +189,15 @@ button{white-space:normal;overflow-wrap:anywhere}
    <label for="enrollName">Full name</label><input id="enrollName" type="text" autocomplete="name" required maxlength="100" placeholder="Enter full name">
    <label for="enrollEmail">Email address</label><input id="enrollEmail" type="email" autocomplete="email" required maxlength="160" placeholder="name@example.com">
    <label for="enrollPhone">Phone number</label><input id="enrollPhone" type="tel" autocomplete="tel" required maxlength="30" placeholder="+265…">
-   <label class="enroll-consent"><input id="enrollConsent" type="checkbox" required><span>I consent to testing the face-enrollment workflow. I understand this prototype does not securely store or recognise my face, and my face image will not be uploaded or saved by this form.</span></label>
-   <div class="controls"><button type="button" id="captureEnrollFace">CHECK LIVE FACE</button><button type="submit" class="start">PREPARE PROFILE</button></div>
+   <label for="enrollPassword">Password (at least 8 characters)</label><input id="enrollPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="72" placeholder="Create a strong password">
+   <div class="controls"><button type="button" id="createFaceAccount">CREATE ACCOUNT</button><button type="button" id="signInFaceAccount">SIGN IN</button><button type="button" id="signOutFaceAccount" disabled>SIGN OUT</button></div>
+   <div class="enroll-status" id="faceAuthStatus" role="status" aria-live="polite">Not signed in. Create an account or sign in before recording consent.</div>
+   <label class="enroll-consent"><input id="enrollConsent" type="checkbox" required><span>I freely consent to recording my face-enrollment consent status for this prototype. I understand this does not enrol a biometric template, identify me, or enable face login. No face image or face template will be uploaded or saved.</span></label>
+   <div class="controls"><button type="button" id="captureEnrollFace">CHECK LIVE FACE</button><button type="submit" class="start">RECORD ENROLLMENT CONSENT</button></div>
   </form>
   <div class="enroll-status" id="enrollStatus" role="status" aria-live="polite">Step 1: Enter your details. Step 2: Start the camera in TRACKING and press CHECK LIVE FACE here.</div>
  </div>
- <div class="enroll-note"><b>SECURITY STATUS — PROTOTYPE ONLY</b><br>This form is a front-end demonstration. It does not create a permanent account, save a biometric template, perform identity matching or enable face login. Production enrollment requires a secure backend, a dedicated face-embedding model, encryption, access controls, deletion procedures and a separate liveness/security review.</div>
+ <div class="enroll-note"><b>SECURITY STATUS</b><br>Account sign-in uses Supabase Auth. Consent status is sent to a protected Edge Function and stored in a private database schema. This version does not upload face images, create biometric templates, recognise identities or enable face login. Never reuse your email password elsewhere. Production biometric matching requires a separately reviewed recognition service, secure template handling, robust anti-spoofing, deletion controls and recovery procedures.</div>
 </section><section class="app-view" id="featureCenterView">
  <div class="gallery-head"><h2>AI BIOMETRIC FEATURE CENTRE</h2><p>Feature availability and integration status for this face-tracking platform.</p></div>
  <style>
@@ -243,6 +246,10 @@ button{white-space:normal;overflow-wrap:anywhere}
 import {FaceLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 import {Delaunay} from "https://cdn.jsdelivr.net/npm/d3-delaunay@6/+esm";
+import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
+const SUPABASE_URL="https://kohziblxbigdheucxacl.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_D7bzV5ZQvJWQNvQWE_EwaA_TgCgYaIB";
+const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id),v=$("cam"),c=$("overlay"),g=c.getContext("2d");
 let assistantVoiceEnabled=true,lastSpokenMessage="",lastVoiceAt=0,lastGuidanceAt=0,lastGuidanceKey="",faceWasVisible=false,lastGuidedPose="",lastGuidedGaze="";
 function assistantGuide(key,message){const now=Date.now();if(!assistantVoiceEnabled||key===lastGuidanceKey&&now-lastGuidanceAt<12000||now-lastGuidanceAt<6500)return;lastGuidanceKey=key;lastGuidanceAt=now;assistantSpeak(message,true)}
@@ -471,19 +478,67 @@ async function start(){assistantSpeak("Welcome. Starting the face and eye scan. 
 function stop(){assistantSpeak("Scanning stopped. Your local scan records remain on this device.",true);cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;model?.close();model=null;g.clearRect(0,0,c.width,c.height);$("stop").disabled=true;$("start").disabled=false;$("start").textContent="START FACE + EYE SCAN";$("trackState").textContent="OFF";$("faceStatus").textContent="WAITING";$("leftEyeStatus").textContent="WAITING";$("rightEyeStatus").textContent="WAITING";$("headStatus").textContent="WAITING";$("eyeMoveStatus").textContent="WAITING";$("poseStatus").textContent="WAITING";$("shapeStatus").textContent=modelReady?"LAST FACE SHAPE HELD":"WAITING";$("model3dStatus").textContent=modelReady?"Tracking stopped — last 3D face shape remains visible.":"Camera stopped. Start scanning to build the 3D face shape."}
 $("start").onclick=start;$("stop").onclick=stop;document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream)stop()});
 
+
 const enrollFaceCapture=$("captureEnrollFace"),enrollForm=$("faceEnrollForm");
+const authStatus=$("faceAuthStatus"),authCreate=$("createFaceAccount"),authLogin=$("signInFaceAccount"),authLogout=$("signOutFaceAccount");
+function setFaceAuthStatus(message){if(authStatus)authStatus.textContent=message}
+function updateFaceAuthUI(user){
+ const signedIn=!!user;
+ if(authCreate)authCreate.disabled=signedIn;
+ if(authLogin)authLogin.disabled=signedIn;
+ if(authLogout)authLogout.disabled=!signedIn;
+ if(signedIn)setFaceAuthStatus("Signed in as "+(user.email||"your account")+". You can now check your live face and record consent.");
+ else setFaceAuthStatus("Not signed in. Create an account or sign in before recording consent.");
+}
+async function refreshFaceAuth(){
+ const {data,error}=await supabase.auth.getSession();
+ if(error){setFaceAuthStatus("Could not check sign-in status. "+error.message);return}
+ updateFaceAuthUI(data.session?.user||null);
+}
+authCreate?.addEventListener("click",async()=>{
+ const name=$("enrollName").value.trim(),email=$("enrollEmail").value.trim(),phone=$("enrollPhone").value.trim(),password=$("enrollPassword").value;
+ if(!name||!email||!phone||password.length<8){setFaceAuthStatus("Enter your full name, email, phone number and a password of at least 8 characters.");return}
+ authCreate.disabled=true;setFaceAuthStatus("Creating your account securely…");
+ const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:name,phone}}});
+ if(error){setFaceAuthStatus("Account creation failed: "+error.message);authCreate.disabled=false;return}
+ if(data.session){updateFaceAuthUI(data.user);setFaceAuthStatus("Account created and signed in. You can now record enrollment consent.")}
+ else{setFaceAuthStatus("Account request created. Check "+email+" for the verification email, confirm it, then return here and tap SIGN IN.");authCreate.disabled=false}
+});
+authLogin?.addEventListener("click",async()=>{
+ const email=$("enrollEmail").value.trim(),password=$("enrollPassword").value;
+ if(!email||!password){setFaceAuthStatus("Enter your email address and password first.");return}
+ authLogin.disabled=true;setFaceAuthStatus("Signing in…");
+ const {data,error}=await supabase.auth.signInWithPassword({email,password});
+ if(error){setFaceAuthStatus("Sign-in failed: "+error.message);authLogin.disabled=false;return}
+ updateFaceAuthUI(data.user);
+});
+authLogout?.addEventListener("click",async()=>{
+ authLogout.disabled=true;
+ const {error}=await supabase.auth.signOut();
+ if(error){setFaceAuthStatus("Sign-out failed: "+error.message);authLogout.disabled=false;return}
+ updateFaceAuthUI(null);
+});
+supabase.auth.onAuthStateChange((_event,session)=>updateFaceAuthUI(session?.user||null));
+refreshFaceAuth();
 if(enrollFaceCapture)enrollFaceCapture.addEventListener("click",()=>{
  const status=$("enrollStatus");
  if(!stream||!model||!latestLandmarks){status.textContent="No live face is available. Open TRACKING, start the camera, and keep your face visible before trying again.";return}
  status.textContent="Live face detected: "+latestLandmarks.length+" facial landmarks are available in this session. No image or biometric template has been saved.";
 });
-if(enrollForm)enrollForm.addEventListener("submit",event=>{
+if(enrollForm)enrollForm.addEventListener("submit",async event=>{
  event.preventDefault();
- if(!enrollForm.reportValidity())return;
- if(!$("enrollConsent").checked)return;
- const hasLiveFace=!!(stream&&model&&latestLandmarks);
- $("enrollStatus").textContent=hasLiveFace
-  ?"Profile details validated for "+$("enrollName").value.trim()+". A live face is detected, but this prototype cannot securely enroll or recognise identities. Nothing has been saved. A secure backend and recognition model must be connected next."
-  :"Profile details validated for "+$("enrollName").value.trim()+". No live face was checked. Nothing has been saved. Start the camera in TRACKING and check the face before the next step.";
+ if(!enrollForm.reportValidity()||!$("enrollConsent").checked)return;
+ const {data:{session},error:sessionError}=await supabase.auth.getSession();
+ if(sessionError||!session){$("enrollStatus").textContent="Please create an account or sign in before recording consent.";return}
+ if(!stream||!model||!latestLandmarks){$("enrollStatus").textContent="Start TRACKING, enable the camera and ensure your face is detected before recording enrollment consent.";return}
+ const button=enrollForm.querySelector('button[type="submit"]');
+ button.disabled=true;$("enrollStatus").textContent="Sending consent to the secure backend…";
+ try{
+  const {data,error}=await supabase.functions.invoke("face-enrollment",{body:{action:"record-consent",consentVersion:"face-enrollment-v1"}});
+  if(error)throw error;
+  $("enrollStatus").textContent="Consent recorded securely for your signed-in account. Backend status: "+(data?.status||"recorded")+". Your face was detected, but no biometric template or image was uploaded. Recognition and face login are not enabled yet.";
+ }catch(error){
+  $("enrollStatus").textContent="Could not record consent: "+(error.message||"Please check your connection and sign-in status.")+". No biometric data was uploaded.";
+ }finally{button.disabled=false}
 });
 </script></body></html>
