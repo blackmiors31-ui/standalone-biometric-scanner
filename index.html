@@ -195,6 +195,7 @@ button{white-space:normal;overflow-wrap:anywhere}
    <label class="enroll-consent"><input id="enrollConsent" type="checkbox" required><span>I freely consent to recording my face-enrollment consent status for this prototype. I understand this does not enrol a biometric template, identify me, or enable face login. No face image or face template will be uploaded or saved.</span></label>
    <div class="controls"><button type="button" id="captureEnrollFace">CHECK LIVE FACE</button><button type="submit" class="start">RECORD ENROLLMENT CONSENT</button></div>
   </form>
+  <div class="controls"><button type="button" id="checkFaceConsent">CHECK CONSENT STATUS</button><button type="button" id="revokeFaceConsent">REVOKE CONSENT</button></div>
   <div class="enroll-status" id="enrollStatus" role="status" aria-live="polite">Step 1: Enter your details. Step 2: Start the camera in TRACKING and press CHECK LIVE FACE here.</div>
  </div>
  <div class="enroll-note"><b>SECURITY STATUS</b><br>Account sign-in uses Supabase Auth. Consent status is sent to a protected Edge Function and stored in a private database schema. This version does not upload face images, create biometric templates, recognise identities or enable face login. Never reuse your email password elsewhere. Production biometric matching requires a separately reviewed recognition service, secure template handling, robust anti-spoofing, deletion controls and recovery procedures.</div>
@@ -520,6 +521,25 @@ authLogout?.addEventListener("click",async()=>{
 });
 supabase.auth.onAuthStateChange((_event,session)=>updateFaceAuthUI(session?.user||null));
 refreshFaceAuth();
+
+async function callFaceConsentAction(action){
+ const status=$("enrollStatus");
+ const {data:{session},error:sessionError}=await supabase.auth.getSession();
+ if(sessionError||!session){status.textContent="Please sign in first.";return}
+ status.textContent=action==="revoke-consent"?"Revoking consent…":"Checking consent status…";
+ try{
+  const {data,error}=await supabase.functions.invoke("face-enrollment",{body:{action}});
+  if(error)throw error;
+  const state=data?.status||"unknown";
+  status.textContent=action==="revoke-consent"
+   ?(state==="revoked"?"Your face-enrollment consent has been revoked. The backend will no longer treat you as consented. No face template was stored.":"Consent status: "+state+".")
+   :"Your backend consent status is: "+state+". No face image or biometric template is stored.";
+ }catch(error){
+  status.textContent="Could not "+(action==="revoke-consent"?"revoke consent: ":"check consent status: ")+(error.message||"Please try again.");
+ }
+}
+$("checkFaceConsent")?.addEventListener("click",()=>callFaceConsentAction("get-status"));
+$("revokeFaceConsent")?.addEventListener("click",()=>callFaceConsentAction("revoke-consent"));
 if(enrollFaceCapture)enrollFaceCapture.addEventListener("click",()=>{
  const status=$("enrollStatus");
  if(!stream||!model||!latestLandmarks){status.textContent="No live face is available. Open TRACKING, start the camera, and keep your face visible before trying again.";return}
