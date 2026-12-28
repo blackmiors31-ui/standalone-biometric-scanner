@@ -198,6 +198,13 @@ button{white-space:normal;overflow-wrap:anywhere}
   <div class="controls"><button type="button" id="checkFaceConsent">CHECK CONSENT STATUS</button><button type="button" id="revokeFaceConsent">REVOKE CONSENT</button></div>
   <div class="enroll-status" id="enrollStatus" role="status" aria-live="polite">Step 1: Enter your details. Step 2: Start the camera in TRACKING and press CHECK LIVE FACE here.</div>
  </div>
+ <div class="enroll-card" id="localMatchCard">
+  <h3>LOCAL-ONLY FACE LANDMARK MATCH TEST</h3>
+  <p class="enroll-note">Experimental test only: this creates a temporary mathematical signature from facial landmark positions. It is NOT a real face-recognition model and cannot reliably identify a person. The signature stays in this page memory, is not uploaded or saved, and disappears when you refresh or close the page. Do not use it for security, access control or account login.</p>
+  <label class="enroll-consent"><input id="localMatchConsent" type="checkbox"><span>I agree to create and compare a temporary face-landmark signature in this browser for this test only. It will not be uploaded or stored and I can clear it at any time.</span></label>
+  <div class="controls"><button type="button" id="createLocalFaceTemplate">CREATE TEMPORARY TEMPLATE</button><button type="button" id="compareLocalFaceTemplate">COMPARE LIVE FACE</button><button type="button" id="clearLocalFaceTemplate">CLEAR TEMPLATE</button></div>
+  <div class="enroll-status" id="localMatchStatus" role="status" aria-live="polite">No temporary template exists. Start the camera and allow landmark tracking first.</div>
+ </div>
  <div class="enroll-note"><b>SECURITY STATUS</b><br>Account sign-in uses Supabase Auth. Consent status is sent to a protected Edge Function and stored in a private database schema. This version does not upload face images, create biometric templates, recognise identities or enable face login. Never reuse your email password elsewhere. Production biometric matching requires a separately reviewed recognition service, secure template handling, robust anti-spoofing, deletion controls and recovery procedures.</div>
 </section><section class="app-view" id="featureCenterView">
  <div class="gallery-head"><h2>AI BIOMETRIC FEATURE CENTRE</h2><p>Feature availability and integration status for this face-tracking platform.</p></div>
@@ -538,6 +545,35 @@ async function callFaceConsentAction(action){
   status.textContent="Could not "+(action==="revoke-consent"?"revoke consent: ":"check consent status: ")+(error.message||"Please try again.");
  }
 }
+/* Local-only experimental landmark comparison. The template exists only in page memory and is never persisted or uploaded. */
+const localMatchPoints=[10,33,133,159,145,362,263,386,374,1,4,5,6,9,152,234,454,127,356,61,291,13,14,17,78,308,70,105,107,336,300,334];
+let temporaryLandmarkTemplate=null;
+function makeTemporaryLandmarkTemplate(points){
+ if(!points||points.length<400)throw new Error("The face model has not supplied enough landmarks yet. Keep your face visible.");
+ const get=i=>points[i];
+ const left={x:(get(33).x+get(133).x)/2,y:(get(33).y+get(133).y)/2};
+ const right={x:(get(362).x+get(263).x)/2,y:(get(362).y+get(263).y)/2};
+ const dx=right.x-left.x,dy=right.y-left.y,scale=Math.hypot(dx,dy);
+ if(!Number.isFinite(scale)||scale<0.025)throw new Error("Face alignment is unclear. Look straight at the camera.");
+ const angle=Math.atan2(dy,dx),cos=Math.cos(angle),sin=Math.sin(angle),cx=(left.x+right.x)/2,cy=(left.y+right.y)/2;
+ return localMatchPoints.map(i=>{const p=get(i),x=(p.x-cx)/scale,y=(p.y-cy)/scale;return [x*cos+y*sin,-x*sin+y*cos]});
+}
+function localLandmarkDifference(a,b){let sum=0;for(let i=0;i<a.length;i++){const dx=a[i][0]-b[i][0],dy=a[i][1]-b[i][1];sum+=dx*dx+dy*dy}return Math.sqrt(sum/a.length)}
+$("createLocalFaceTemplate")?.addEventListener("click",()=>{
+ const status=$("localMatchStatus");
+ if(!$("localMatchConsent").checked){status.textContent="Please tick the local-test consent box first.";return}
+ try{temporaryLandmarkTemplate=makeTemporaryLandmarkTemplate(latestLandmarks);status.textContent="Temporary landmark template created in page memory only. It has not been uploaded or saved. Now move slightly, return to a forward-facing position, and tap COMPARE LIVE FACE."}
+ catch(error){status.textContent=error.message}
+});
+$("compareLocalFaceTemplate")?.addEventListener("click",()=>{
+ const status=$("localMatchStatus");
+ if(!temporaryLandmarkTemplate){status.textContent="No temporary template. Create one first.";return}
+ if(!$("localMatchConsent").checked){status.textContent="Local-test consent is not checked. Clear the template or agree again to continue.";return}
+ try{const current=makeTemporaryLandmarkTemplate(latestLandmarks),difference=localLandmarkDifference(temporaryLandmarkTemplate,current);const similarity=Math.max(0,Math.min(100,Math.round(100*Math.exp(-difference*4.5))));status.textContent="Experimental landmark similarity: "+similarity+"% (shape difference "+difference.toFixed(4)+"). This is only a rough comparison of landmark geometry—not face identity recognition, proof that it is the same person, or a secure login result."}
+ catch(error){status.textContent=error.message}
+});
+$("clearLocalFaceTemplate")?.addEventListener("click",()=>{temporaryLandmarkTemplate=null;$("localMatchConsent").checked=false;$("localMatchStatus").textContent="Temporary template cleared from page memory. It was never uploaded or saved."});
+window.addEventListener("pagehide",()=>{temporaryLandmarkTemplate=null});
 $("checkFaceConsent")?.addEventListener("click",()=>callFaceConsentAction("get-status"));
 $("revokeFaceConsent")?.addEventListener("click",()=>callFaceConsentAction("revoke-consent"));
 if(enrollFaceCapture)enrollFaceCapture.addEventListener("click",()=>{
